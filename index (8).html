@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Monitoring KS & KBG — NTB</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --paper:#F6F4EF;
+    --card:#FFFFFF;
+    --line:#E4DFD3;
+    --grid:#DEDACE;
+    --ink:#23262B;
+    --ink-soft:#5B5F66;
+    --slate:#2F4858;
+    --slate-soft:#5C7A8C;
+    --alert:#A63446;
+    --alert-soft:#C97A86;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'IBM Plex Sans',system-ui,sans-serif;
+    line-height:1.5;
+  }
+  .wrap{
+    max-width:1080px;
+    margin:0 auto;
+    padding:48px 24px 80px;
+  }
+  header{
+    border-bottom:1px solid var(--line);
+    padding-bottom:28px;
+    margin-bottom:32px;
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    flex-wrap:wrap;
+    gap:16px;
+  }
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--alert);
+    margin:0 0 10px;
+  }
+  h1{
+    font-family:'Source Serif 4',serif;
+    font-weight:600;
+    font-size:clamp(28px,4vw,38px);
+    margin:0 0 8px;
+    letter-spacing:-0.01em;
+  }
+  .sub{
+    color:var(--ink-soft);
+    font-size:15px;
+    margin:0;
+    max-width:520px;
+  }
+  .tag{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    color:var(--ink-soft);
+    text-align:right;
+  }
+  .stats{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+    gap:16px;
+    margin-bottom:36px;
+  }
+  .stat{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:4px;
+    padding:20px 22px;
+  }
+  .stat .label{
+    font-size:12px;
+    color:var(--ink-soft);
+    text-transform:uppercase;
+    letter-spacing:0.04em;
+    margin-bottom:10px;
+  }
+  .stat .value{
+    font-family:'IBM Plex Mono',monospace;
+    font-weight:600;
+    font-size:28px;
+    color:var(--slate);
+  }
+  .stat.alert .value{color:var(--alert);}
+  .stat .value small{
+    font-family:'IBM Plex Sans',sans-serif;
+    font-weight:500;
+    font-size:14px;
+    color:var(--ink-soft);
+    margin-left:6px;
+  }
+  .panel{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:4px;
+    padding:28px 28px 12px;
+    margin-bottom:24px;
+  }
+  .panel h2{
+    font-family:'Source Serif 4',serif;
+    font-size:19px;
+    font-weight:600;
+    margin:0 0 4px;
+  }
+  .panel .note{
+    font-size:13px;
+    color:var(--ink-soft);
+    margin:0 0 20px;
+  }
+  .chart-box{position:relative;height:380px;}
+  .callout{
+    display:flex;
+    align-items:flex-start;
+    gap:10px;
+    background:#FBF0EC;
+    border:1px solid #EBCBC9;
+    border-radius:4px;
+    padding:14px 16px;
+    margin-top:20px;
+    font-size:13.5px;
+    color:#7A2C3A;
+  }
+  .callout .dot{
+    width:8px;height:8px;border-radius:50%;
+    background:var(--alert);
+    margin-top:6px;
+    flex-shrink:0;
+  }
+  footer{
+    color:var(--ink-soft);
+    font-size:12.5px;
+    padding-top:12px;
+    display:flex;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:8px;
+  }
+  a{color:var(--slate);text-decoration:underline;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <p class="eyebrow">TPKS / KBG · NTB</p>
+      <h1>Monitoring Kasus KS & KBG</h1>
+      <p class="sub">Distribusi kasus kekerasan seksual dan kekerasan berbasis gender berdasarkan tahun kejadian dan kabupaten/kota di Nusa Tenggara Barat.</p>
+    </div>
+    <div class="tag" id="lastUpdated">memuat data…</div>
+  </header>
+
+  <section class="stats">
+    <div class="stat">
+      <div class="label">Total kasus tercatat</div>
+      <div class="value" id="statTotal">–</div>
+    </div>
+    <div class="stat">
+      <div class="label">Kabupaten/kota terbanyak</div>
+      <div class="value" id="statTopArea">–</div>
+    </div>
+    <div class="stat alert">
+      <div class="label">Lonjakan tertinggi</div>
+      <div class="value" id="statTopYear">–</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Kasus per tahun, per kabupaten/kota</h2>
+    <p class="note">Batang bersusun (stacked) — tinggi total batang menunjukkan jumlah kasus pada tahun tersebut.</p>
+    <div class="chart-box"><canvas id="barChart"></canvas></div>
+    <div class="callout">
+      <span class="dot"></span>
+      <span>Kasus yang tercatat pada 2026 sudah melampaui total tahunan sebelumnya, terkonsentrasi di Lombok Timur dan Lombok Utara — perlu dibaca bersama kemungkinan peningkatan pelaporan, bukan semata peningkatan kejadian.</span>
+    </div>
+  </section>
+
+  <footer>
+    <span>Sumber data: ekspor dashboard monitoring KS & KBG NTB.</span>
+    <span>Dibangun untuk GitHub Pages · <a href="data.csv">unduh data.csv</a></span>
+  </footer>
+
+</div>
+
+<script>
+const raw = [
+  ["null","Bima",1],["null","Sumbawa",1],["null","null",1],["null","Lombok Utara",1],
+  ["null","Kota Mataram",2],["null","Dompu",1],["null","Lombok Timur",2],
+  ["2018","Lombok Timur",1],["2020","Lombok Timur",2],
+  ["2021","Lombok Timur",1],["2021","Kota Mataram",1],
+  ["2023","Sumbawa",1],["2023","Lombok Utara",1],["2023","Lombok Timur",1],
+  ["2024","Kota Mataram",2],["2024","Lombok Timur",1],["2024","Lombok Barat",1],
+  ["2025","Lombok Utara",1],["2025","Lombok Barat",1],["2025","Sumbawa",1],["2025","Lombok Timur",6],
+  ["2026","Lombok Barat",2],["2026","Sumbawa",2],["2026","Sumbawa Barat",1],["2026","Kota Mataram",5],
+  ["2026","Kota Bima",1],["2026","Dompu",1],["2026","Lombok Timur",11],["2026","Lombok Utara",11]
+];
+
+const clean = raw.map(([t,k,c]) => ([
+  t === "null" ? "Tidak diketahui" : t,
+  k === "null" ? "Tidak diketahui" : k,
+  c
+]));
+
+const years = ["Tidak diketahui","2018","2020","2021","2023","2024","2025","2026"];
+const areas = [...new Set(clean.map(r => r[1]))];
+// urutkan area berdasarkan total kasus, dari terbesar
+const areaTotals = {};
+areas.forEach(a => areaTotals[a] = clean.filter(r => r[1]===a).reduce((s,r)=>s+r[2],0));
+areas.sort((a,b) => areaTotals[b]-areaTotals[a]);
+
+function valueFor(year, area){
+  const row = clean.find(r => r[0]===year && r[1]===area);
+  return row ? row[2] : 0;
+}
+
+// palet dari slate menuju merah muted, mengikuti urutan volume (tanpa efek confetti)
+function paletteFor(n){
+  const stops = ["#2F4858","#3D5F70","#5C7A8C","#8C97A0","#B9A79C","#C97A86","#A63446"];
+  if(n<=1) return [stops[0]];
+  const out=[];
+  for(let i=0;i<n;i++){
+    const t = i/(n-1);
+    const idx = Math.round(t*(stops.length-1));
+    out.push(stops[idx]);
+  }
+  return out;
+}
+const colors = paletteFor(areas.length);
+
+const datasets = areas.map((area,i) => ({
+  label: area,
+  data: years.map(y => valueFor(y,area)),
+  backgroundColor: colors[i],
+  borderWidth:0,
+  borderRadius: 2,
+  maxBarThickness: 46
+}));
+
+const totalKasus = clean.reduce((s,r)=>s+r[2],0);
+document.getElementById('statTotal').textContent = totalKasus;
+
+const topArea = areas[0];
+document.getElementById('statTopArea').innerHTML = topArea + ' <small>(' + areaTotals[topArea] + ' kasus)</small>';
+
+const yearTotals = {};
+years.forEach(y => yearTotals[y] = clean.filter(r=>r[0]===y).reduce((s,r)=>s+r[2],0));
+const topYear = Object.keys(yearTotals).reduce((a,b)=> yearTotals[a]>yearTotals[b]?a:b);
+document.getElementById('statTopYear').innerHTML = topYear + ' <small>(' + yearTotals[topYear] + ' kasus)</small>';
+
+document.getElementById('lastUpdated').textContent = 'Diproses dari ekspor data · ' + new Date().toLocaleDateString('id-ID',{year:'numeric',month:'long',day:'numeric'});
+
+new Chart(document.getElementById('barChart'), {
+  type: 'bar',
+  data: { labels: years, datasets },
+  options: {
+    responsive:true,
+    maintainAspectRatio:false,
+    scales:{
+      x:{ stacked:true, grid:{display:false}, ticks:{font:{family:"'IBM Plex Mono', monospace", size:12}} },
+      y:{ stacked:true, beginAtZero:true, grid:{color:'#DEDACE'}, ticks:{font:{family:"'IBM Plex Mono', monospace", size:12}} }
+    },
+    plugins:{
+      legend:{ position:'bottom', labels:{ boxWidth:12, boxHeight:12, font:{family:"'IBM Plex Sans', sans-serif", size:12} } },
+      tooltip:{ callbacks:{ label: (ctx) => ctx.dataset.label + ': ' + ctx.parsed.y + ' kasus' } }
+    }
+  }
+});
+</script>
+</body>
+</html>
